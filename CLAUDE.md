@@ -68,4 +68,4 @@ A sticky-note to-do app for Zach's Android phone. It opens to a full-screen yell
 - To add a task for Zach, edit `data.json` in `zrpears/Jot-data` (see the data format above) and set `src` to `"claude"` and `u` to the current time in ms.
 
 ## Leads (separate app)
-Zach's prospect-contact app, Jot's blue sibling, lives in its own repo `zrpears/Leads` at https://zrpears.github.io/Leads/ (moved out of `Jot/leads/` because a nested scope made Android open it inside Jot). It stores `leads.json` in the same private Jot-data repo and reuses Jot's saved access key. See that repo's CLAUDE.md.
+Zach's prospect-contact app, Jot's blue sibling, lives in its own repo `zrpears/LEADS` at https://zrpears.github.io/LEADS/ (moved out of `Jot/leads/` because a nested scope made Android open it inside Jot). It stores `leads.json` in the same private Jot-data repo and reuses Jot's saved access key. See that repo's CLAUDE.md.
