@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#7cc8f8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Leads</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Figtree:wght@400;600;800&display=swap">
+<style>
+/* Leads — Jot's sibling for prospect contacts. Same pad, blue sheet.
+   Blue note for capture, peel the bottom-left corner to see the list. Caveat for handwriting, Figtree for UI. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#141310);--card:light-dark(#fff,#1e1c18);--ink:light-dark(#1f1a10,#f3efe4);--mute:light-dark(#6f6857,#a9a291);--line:light-dark(#ebe6d8,#2d2a23);--b:#7cc8f8;--b2:#4fa6dd;--bink:#0d2433;--red:#e0442a;--grn:light-dark(#2f7d4f,#7fd1a0);--hand:'Caveat',cursive;--ui:'Figtree',system-ui,sans-serif;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ui);overflow:hidden;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--red);outline-offset:2px}
+.chip{position:relative;display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border-radius:21px;border:2px solid var(--line);font-weight:600;font-size:15px;white-space:nowrap;cursor:pointer}
+.chip input[type=date]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- list underneath ---------- */
+#under{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:var(--st)}
+.top{display:flex;align-items:baseline;gap:10px;padding:18px 20px 6px}
+.top h1{margin:0;font:700 40px/1 var(--hand)}
+.smbtn{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--mute);align-self:center}
+.status{font-size:13px;color:var(--mute);margin-left:auto;text-align:right;cursor:pointer}
+.status.warn{color:var(--red)}
+.srch{margin:6px 16px 2px;display:flex}
+.srch input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--ink);padding:0 16px;font:16px var(--ui)}
+.tabs{display:flex;gap:4px;padding:8px 12px 8px;border-bottom:1px solid var(--line)}
+.tab{min-height:44px;padding:0 14px;border-radius:22px;font-weight:600;color:var(--mute);white-space:nowrap}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tab b{display:inline-block;min-width:22px;margin-left:6px;padding:0 6px;border-radius:11px;background:var(--b);color:var(--bink);font-size:13px}
+#list{flex:1;overflow-y:auto;padding:6px 12px calc(110px + var(--sb))}
+.sec{font-size:13px;font-weight:800;color:var(--mute);margin:14px 8px 4px}
+.sec.od{color:var(--red)}
+.row{display:flex;align-items:center;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin:6px 0;padding:4px}
+.txt{flex:1;padding:6px 8px;text-align:left;min-height:48px;overflow-wrap:anywhere}
+.txt strong{display:block;font-weight:800;line-height:1.25}
+.txt small{display:block;font-size:13px;color:var(--mute);line-height:1.4}
+.txt small.od{color:var(--red);font-weight:600}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:0 8px;border-radius:9px;background:var(--line);color:var(--ink);margin-right:4px}
+.pill.s-won{background:#cdeedd;color:#174d2f}.pill.s-lost,.pill.s-nobid{background:#f6d6cf;color:#6b1d10}.pill.s-proposal{background:#fde8a6;color:#4a3a05}.pill.s-rfp{background:#e4d8fb;color:#3a2370}.pill.s-meeting{background:#cdeff0;color:#0e4a4c}.pill.s-contacted{background:#d5e7fb;color:#123d6b}
+.ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--mute);text-decoration:none}
+.ic svg{width:22px;height:22px}
+.empty{margin:48px auto 0;width:min(260px,80%);aspect-ratio:1;background:var(--b);color:var(--bink);display:grid;place-items:center;text-align:center;padding:20px;font:700 30px/1.15 var(--hand);transform:rotate(-3deg);box-shadow:0 12px 24px -12px #0005}
+.empty small{display:block;font:600 15px/1.4 var(--ui);margin-top:8px;opacity:.75}
+#newBtn{position:fixed;left:16px;bottom:calc(16px + var(--sb));width:72px;height:72px;background:var(--b);color:var(--bink);font:700 22px/1 var(--hand);box-shadow:0 10px 20px -8px #0006;transform:rotate(-4deg);display:grid;place-items:center;z-index:2}
+#newBtn span{font-size:38px;line-height:.6;display:block}
+
+/* ---------- the blue note ---------- */
+#note{position:fixed;inset:calc(12px + var(--st)) 12px calc(12px + var(--sb)) 12px;background:linear-gradient(170deg,#9bd6fb 0%,var(--b) 40%,#6abdf2 100%);color:var(--bink);box-shadow:0 30px 50px -25px #000a,0 2px 0 #0001;display:flex;flex-direction:column;padding:24px 20px 18px;transform-origin:100% 0;transition:transform .55s cubic-bezier(.5,-0.2,.3,1.1),opacity .4s;z-index:5}
+#note.off{transform:translate(105vw,-70vh) rotate(-24deg);opacity:.2;pointer-events:none}
+#note::before{content:'';position:absolute;inset:0 0 auto;height:34px;background:linear-gradient(#0000000d,#0000);pointer-events:none}
+.nhead{display:flex;justify-content:space-between;align-items:center;font:700 26px/1 var(--hand);opacity:.55}
+.nbody{flex:1;overflow-y:auto;margin:8px -6px 0;padding:0 6px}
+#nAg{width:100%;border:0;background:transparent;color:var(--bink);font:700 clamp(34px,9vw,44px)/1.2 var(--hand);outline:none;border-bottom:2px solid #0d243326;padding:4px 0}
+#nAg::placeholder,.nf input::placeholder,.nf textarea::placeholder{color:#0d243366}
+.nf{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid #0d24331f;min-height:50px}
+.nf span{flex:none;width:62px;font-size:13px;font-weight:700;opacity:.55}
+.nf input,.nf textarea{flex:1;border:0;background:transparent;color:var(--bink);font:700 26px/1.2 var(--hand);outline:none;padding:10px 0 6px;resize:none}
+.nrow{display:flex;gap:10px}.nrow .nf{flex:1}
+.nlab{font-size:13px;font-weight:700;opacity:.55;margin:12px 0 6px}
+.where{display:flex;gap:8px;flex-wrap:wrap}
+#note .chip{border:1.5px solid #0d24331c;color:#0d243380;font-size:14px;min-height:40px}
+#note .chip[aria-pressed=true],#note .chip.on{background:#0d243314;color:#0d2433cc;border-color:transparent}
+.nfoot{display:flex;align-items:flex-end;gap:8px;min-height:76px;padding-top:10px}
+#addBtn{margin-left:auto;min-height:52px;padding:0 20px;border-radius:26px;background:var(--bink);color:var(--b);font-weight:800;font-size:17px}
+#addBtn:disabled{opacity:.3}
+#stack{position:relative;width:60px;height:60px;flex:none}
+#stack i{position:absolute;inset:0;background:#d4ecfd;box-shadow:0 2px 4px #0002}
+#stack i:nth-child(1){transform:rotate(8deg)}#stack i:nth-child(2){transform:rotate(-6deg)}
+#stack b{position:absolute;inset:0;display:grid;place-items:center;background:#e3f3fe;font:700 26px/1 var(--hand);box-shadow:0 2px 5px #0003}
+#stack.pop b{animation:pop .45s}
+@keyframes pop{40%{transform:scale(1.3) rotate(-6deg)}}
+#corner{position:absolute;left:0;bottom:0;width:70px;height:70px;background:linear-gradient(45deg,var(--bg) 0 49%,var(--b2) 50%,#c4e6fc 100%);box-shadow:6px -6px 12px -6px #0004;cursor:pointer;transition:width .2s,height .2s}
+#corner:active{width:90px;height:90px}
+#corner::after{content:'peel';position:absolute;left:10px;bottom:100%;margin-bottom:4px;font:700 18px/1 var(--hand);opacity:.45;white-space:nowrap}
+.fly{position:fixed;z-index:9;background:#e3f3fe;color:var(--bink);font:700 28px/1.1 var(--hand);padding:14px;box-shadow:0 10px 20px #0003;overflow:hidden;pointer-events:none;transition:all .55s cubic-bezier(.5,0,.3,1)}
+
+/* ---------- sheets ---------- */
+#scrim{position:fixed;inset:0;background:#0007;z-index:10;opacity:0;pointer-events:none;transition:opacity .25s}
+#scrim.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;background:var(--card);border-radius:22px 22px 0 0;padding:14px 18px calc(18px + var(--sb));transform:translateY(105%);transition:transform .3s cubic-bezier(.3,.8,.3,1);max-height:92vh;overflow-y:auto}
+.sheet.show{transform:none}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sheet h2{margin:0 0 4px;font:700 32px/1.1 var(--hand)}
+.sheet h3{margin:16px 0 6px;font-size:13px;font-weight:800;color:var(--mute)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.fin{width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:0 12px;font:16px var(--ui)}
+textarea.fin{padding:10px 12px;min-height:90px;resize:vertical}
+.fin:focus{outline:none;border-color:var(--b2)}
+#eAg{font:700 28px var(--hand)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid2 label,.lbl{display:block;font-size:12px;font-weight:700;color:var(--mute)}
+.grid2 .fin{margin-top:2px}
+.quick{display:flex;gap:8px;margin-top:10px}
+.quick a,.quick button{flex:1;min-height:46px;border-radius:23px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;text-decoration:none;font-size:15px}
+.logf{display:flex;gap:8px}
+.logf input{flex:1}
+.logf button{min-height:46px;padding:0 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700}
+.log{margin:8px 0 0;padding:0;list-style:none}
+.log li{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;overflow-wrap:anywhere}
+.log li b{font-size:12px;color:var(--mute);margin-right:6px}
+.sbtn{display:flex;gap:10px;margin-top:22px}
+.sbtn button{min-height:50px;border-radius:25px;padding:0 22px;font-weight:800}
+.del{color:var(--red);border:1px solid var(--line)}
+.go{margin-left:auto;background:var(--b);color:var(--bink);padding:0 32px!important}
+.hint{font-size:14px;color:var(--mute);margin:0 0 12px}
+#toast{position:fixed;left:50%;bottom:calc(104px + var(--sb));transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);border-radius:26px;padding:4px 6px 4px 20px;display:flex;align-items:center;gap:10px;transition:.25s;z-index:20;pointer-events:none;max-width:92vw}
+#toast.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+#toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast button{min-height:44px;padding:0 16px;color:var(--b);font-weight:800}
+#toast button[hidden]{display:none}
+</style>
+</head>
+<body>
+
+<div id="under" aria-hidden="true">
+  <div class="top"><h1>Leads</h1><button id="csvBtn" class="smbtn">CSV</button><div class="status" id="status">Loading…</div></div>
+  <div class="srch"><input id="q" type="search" placeholder="Search agency, name, state…" aria-label="Search leads" autocomplete="off"></div>
+  <div class="tabs" role="tablist">
+    <button class="tab" data-tab="fu" role="tab">Follow-ups<b id="fuCount">0</b></button>
+    <button class="tab" data-tab="all" role="tab">Pipeline</button>
+    <button class="tab" data-tab="closed" role="tab">Closed</button>
+  </div>
+  <div id="list"></div>
+  <button id="newBtn" aria-label="New lead"><div><span>+</span>lead</div></button>
+</div>
+
+<div id="note">
+  <div class="nhead"><span id="todayLbl"></span><span>Leads</span></div>
+  <div class="nbody">
+    <input id="nAg" placeholder="Agency name" aria-label="Agency name" autocomplete="off" enterkeyhint="next">
+    <div class="nf"><span>Contact</span><input id="nCo" placeholder="Name" autocomplete="off" autocapitalize="words" enterkeyhint="next"></div>
+    <div class="nf"><span>Title</span><input id="nTi" placeholder="Director, Chief…" autocomplete="off" enterkeyhint="next"></div>
+    <div class="nf"><span>Phone</span><input id="nPh" type="tel" placeholder="(555) 555-5555" autocomplete="off" enterkeyhint="next"></div>
+    <div class="nf"><span>Email</span><input id="nEm" type="email" placeholder="name@agency.gov" autocomplete="off" autocapitalize="none" enterkeyhint="next"></div>
+    <div class="nrow">
+      <div class="nf" style="flex:0 0 120px"><span style="width:40px">State</span><input id="nSt" placeholder="PA" maxlength="2" autocomplete="off" autocapitalize="characters" enterkeyhint="next"></div>
+      <div class="nf"><span style="width:50px">County</span><input id="nAr" placeholder="Service area" autocomplete="off" enterkeyhint="next"></div>
+    </div>
+    <div class="nf"><span>Notes</span><textarea id="nNo" rows="2" placeholder="Met at…, uses…, RFP in spring"></textarea></div>
+    <div class="nlab">Follow up</div>
+    <div class="where" role="group" aria-label="Follow up">
+      <button class="chip" data-w="" aria-pressed="true">No date</button>
+      <button class="chip" data-w="tom" aria-pressed="false">Tomorrow</button>
+      <button class="chip" data-w="wk" aria-pressed="false">Next week</button>
+      <label class="chip" id="pickChip"><span id="pickLbl">Pick date</span><input type="date" id="pickIn" aria-label="Pick a follow-up date"></label>
+    </div>
+  </div>
+  <div class="nfoot">
+    <span style="width:56px;flex:none"></span>
+    <button id="addBtn" disabled>Stick it</button>
+    <button id="stack" aria-label="Open your leads"><i></i><i></i><b id="stackN">0</b></button>
+  </div>
+  <div id="corner" role="button" tabindex="0" aria-label="Peel back to see your leads"></div>
+</div>
+
+<div id="scrim"></div>
+<div id="eSheet" class="sheet" role="dialog" aria-modal="true" aria-label="Edit lead"><div class="grab"></div><div id="eBody"></div></div>
+<div id="setupSheet" class="sheet" role="dialog" aria-modal="true" aria-label="Sync settings"><div class="grab"></div><div id="setupBody"></div></div>
+<div id="toast" role="status"><span id="tMsg"></span><button id="tUndo">Undo</button></div>
+
+<script>
+{
+const $=s=>document.getElementById(s);
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dstr(new Date());
+const parseD=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return dstr(d)};
+const nextMon=()=>{const d=new Date();d.setDate(d.getDate()+((8-d.getDay())%7||7));return dstr(d)};
+const daysFrom=s=>Math.round((parseD(s)-parseD(today()))/864e5);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const newId=()=>'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lsGet=(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const fmtD=s=>{const n=daysFrom(s);if(n===0)return'Today';if(n===1)return'Tomorrow';if(n===-1)return'Yesterday';const d=parseD(s);return d.toLocaleDateString('en-US',{weekday:Math.abs(n)<7?'short':undefined,month:'short',day:'numeric'})};
+
+const STATUS=[['new','New lead'],['contacted','Contacted'],['meeting','Meeting set'],['rfp','RFP open'],['proposal','Proposal sent'],['won','Won'],['lost','Lost'],['nobid','No bid']];
+const SLBL=Object.fromEntries(STATUS);const CLOSED=new Set(['won','lost','nobid']);
+const TYPES=['County / Municipal','Fire-based','Private','Hospital-based','Volunteer','Authority / District'];
+const BILL=['In-house','Outside vendor','Unknown'];
+
+/* ---------- data ---------- */
+let local={leads:{}},lastU=0;
+const live=()=>Object.entries(local.leads).filter(([,v])=>v&&!v.deleted);
+const stampU=()=>{lastU=Math.max(Date.now(),lastU+1);return lastU};
+function saveCache(){lsSet('leads.data.v1',JSON.stringify(local))}
+function loadCache(){try{const d=JSON.parse(localStorage.getItem('leads.data.v1')||'null');if(d&&d.leads)local={leads:d.leads}}catch(e){}}
+function put(id,v){v.u=stampU();local.leads[id]=v;saveCache();render();queueSync()}
+
+/* ---------- toast ---------- */
+let tT=0,undoFn=null;
+function toast(msg,undo){$('tMsg').textContent=msg;undoFn=undo||null;$('tUndo').hidden=!undo;$('toast').classList.add('show');clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('show'),4200)}
+$('tUndo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('toast').classList.remove('show')};
+
+/* ---------- note (capture) ---------- */
+const note=$('note'),F={ag:$('nAg'),co:$('nCo'),ti:$('nTi'),ph:$('nPh'),em:$('nEm'),st:$('nSt'),ar:$('nAr'),no:$('nNo')};
+let follow='';
+$('todayLbl').textContent=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+const chips=[...note.querySelectorAll('.where .chip[data-w]')];
+function setFollow(w,date){follow=w==='tom'?addDays(1):w==='wk'?nextMon():w==='pick'?date:'';
+  chips.forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.w===w||(!w&&c.dataset.w===''))));
+  $('pickChip').classList.toggle('on',w==='pick');$('pickLbl').textContent=w==='pick'&&date?fmtD(date):'Pick date'}
+chips.forEach(c=>c.onclick=()=>setFollow(c.dataset.w));
+$('pickIn').onchange=e=>{if(e.target.value)setFollow('pick',e.target.value)};
+const ready=()=>{$('addBtn').disabled=!(F.ag.value.trim()||F.co.value.trim())};
+Object.values(F).forEach(i=>i.addEventListener('input',ready));
+F.st.addEventListener('input',()=>{F.st.value=F.st.value.toUpperCase().replace(/[^A-Z]/g,'')});
+const order=[F.ag,F.co,F.ti,F.ph,F.em,F.st,F.ar,F.no];
+order.forEach((el,i)=>el.tagName==='INPUT'&&el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();order[i+1].focus()}}));
+function stick(){
+  const ag=F.ag.value.trim(),co=F.co.value.trim();if(!ag&&!co)return;
+  const id=newId(),t=today(),notes=F.no.value.trim();
+  const v={agency:ag||co,contact:ag?co:'',title:F.ti.value.trim(),phone:F.ph.value.trim(),email:F.em.value.trim(),state:F.st.value.trim(),area:F.ar.value.trim(),
+    status:'new',follow:follow||null,last:null,type:null,billing:null,transports:null,rfpDate:null,notes:'',log:notes?[{d:t,t:notes}]:[],created:Date.now(),src:'me'};
+  flyAway(ag||co);put(id,v);
+  Object.values(F).forEach(i=>i.value='');setFollow('');ready();
+  const pop=$('stack');pop.classList.remove('pop');void pop.offsetWidth;pop.classList.add('pop');
+  toast('Stuck: '+(ag||co),()=>{put(id,{deleted:true})});
+  setTimeout(()=>F.ag.focus(),50);
+}
+function flyAway(text){if(reduce)return;const r=F.ag.getBoundingClientRect(),s=$('stack').getBoundingClientRect();const f=document.createElement('div');f.className='fly';f.textContent=text;
+  Object.assign(f.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:'70px'});document.body.appendChild(f);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>Object.assign(f.style,{left:s.left+'px',top:s.top+'px',width:'60px',height:'60px',fontSize:'10px',transform:'rotate(12deg)'})));setTimeout(()=>f.remove(),600)}
+$('addBtn').onclick=stick;
+function show(listUp){note.classList.toggle('off',listUp);$('under').setAttribute('aria-hidden',String(!listUp));note.setAttribute('aria-hidden',String(listUp));
+  if(listUp){document.activeElement?.blur();render()}else setTimeout(()=>F.ag.focus(),350)}
+const corner=$('corner');
+corner.onclick=()=>show(true);corner.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show(true)}});
+$('stack').onclick=()=>show(true);
+$('newBtn').onclick=()=>show(false);
+addEventListener('popstate',()=>{if(sheetOpen()){if(cur)saveEdit(true);closeSheets()}});
+
+/* ---------- list ---------- */
+let tab=lsGet('leads.tab','fu');if(!['fu','all','closed'].includes(tab))tab='fu';
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;lsSet('leads.tab',tab);render()});
+$('q').addEventListener('input',()=>render());
+const phoneHref=p=>'tel:'+p.replace(/[^\d+]/g,'');
+const ICON_PH='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>';
+const ICON_EM='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg>';
+function rowHTML(id,v){
+  const n=v.follow?daysFrom(v.follow):null,od=n!==null&&n<0&&!CLOSED.has(v.status);
+  const who=[v.contact,v.title].filter(Boolean).join(', ');
+  const where=[v.state,v.area].filter(Boolean).join(' · ');
+  const fu=v.follow&&!CLOSED.has(v.status)?`<small class="${od?'od':''}">Follow up: ${od?(-n===1?'1 day late':-n+' days late'):esc(fmtD(v.follow))}</small>`:'';
+  return `<div class="row"><button class="txt" data-open="${id}"><strong>${esc(v.agency)}</strong><small><span class="pill s-${v.status}">${esc(SLBL[v.status]||'New lead')}</span>${esc([who,where].filter(Boolean).join(' · '))}</small>${fu}</button>
+  ${v.phone?`<a class="ic" href="${esc(phoneHref(v.phone))}" aria-label="Call ${esc(v.contact||v.agency)}">${ICON_PH}</a>`:''}${v.email?`<a class="ic" href="mailto:${esc(v.email)}" aria-label="Email ${esc(v.contact||v.agency)}">${ICON_EM}</a>`:''}</div>`}
+function render(){
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
+  const all=live(),open=all.filter(([,v])=>!CLOSED.has(v.status));
+  const due=open.filter(([,v])=>v.follow&&daysFrom(v.follow)<=0);
+  $('fuCount').textContent=due.length;$('fuCount').style.display=due.length?'':'none';
+  $('stackN').textContent=open.length;
+  const q=$('q').value.trim().toLowerCase();
+  const match=([,v])=>!q||[v.agency,v.contact,v.title,v.state,v.area,v.email,v.phone,v.notes,...(v.log||[]).map(l=>l.t)].join(' ').toLowerCase().includes(q);
+  const byAg=(a,b)=>a[1].agency.localeCompare(b[1].agency);
+  let h='';
+  const sec=(title,items,cls='')=>{if(items.length)h+=`<div class="sec ${cls}">${title}</div>`+items.map(([id,v])=>rowHTML(id,v)).join('')};
+  if(tab==='fu'){
+    const list=open.filter(match),dated=list.filter(([,v])=>v.follow).sort((a,b)=>a[1].follow.localeCompare(b[1].follow)||byAg(a,b));
+    sec('Overdue',dated.filter(([,v])=>daysFrom(v.follow)<0),'od');
+    sec('Today',dated.filter(([,v])=>daysFrom(v.follow)===0));
+    sec('This week',dated.filter(([,v])=>{const n=daysFrom(v.follow);return n>0&&n<=7}));
+    sec('Later',dated.filter(([,v])=>daysFrom(v.follow)>7));
+    sec('No follow-up set',list.filter(([,v])=>!v.follow).sort(byAg));
+    if(!h)h=all.length?`<div class="empty"><div>All caught up!<small>${q?'Nothing matches that search.':'No follow-ups due.'}</small></div></div>`:`<div class="empty"><div>No leads yet<small>Tap + lead to stick your first one.</small></div></div>`;
+  }else if(tab==='all'){
+    for(const[k,l]of STATUS.filter(([k])=>!CLOSED.has(k)))sec(l,open.filter(match).filter(([,v])=>(v.status||'new')===k).sort(byAg));
+    if(!h)h=`<div class="empty"><div>${q?'No matches':'Pipeline is empty'}<small>${q?'Try another search.':'Tap + lead to add one.'}</small></div></div>`;
+  }else{
+    for(const k of['won','lost','nobid'])sec(SLBL[k],all.filter(match).filter(([,v])=>v.status===k).sort(byAg));
+    if(!h)h=`<div class="empty"><div>Nothing closed yet<small>Won, lost and no-bid leads land here.</small></div></div>`;
+  }
+  $('list').innerHTML=h;
+}
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openEdit(b.dataset.open)});
+
+/* ---------- edit sheet ---------- */
+let cur=null,draft=null;
+const sheetOpen=()=>document.querySelector('.sheet.show');
+function openSheet(id){$('scrim').classList.add('show');$(id).classList.add('show');$(id).scrollTop=0;history.pushState({s:1},'')}
+function closeSheets(){document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('show'));$('scrim').classList.remove('show');cur=null}
+$('scrim').onclick=()=>{if(cur)saveEdit(true);closeSheets();if(history.state&&history.state.s)history.back()};
+function chipRow(name,opts,val){return `<div class="chips" data-g="${name}">`+opts.map(([k,l])=>`<button class="chip" data-v="${esc(k)}" aria-pressed="${String(val===k)}">${esc(l)}</button>`).join('')+'</div>'}
+function openEdit(id){
+  const v=local.leads[id];if(!v||v.deleted)return;cur=id;draft=JSON.parse(JSON.stringify(v));draft.log=draft.log||[];
+  const f=(k,l,t='text',x='')=>`<label>${l}<input class="fin" data-k="${k}" type="${t}" value="${esc(draft[k]??'')}" ${x}></label>`;
+  $('eBody').innerHTML=`<input id="eAg" class="fin" data-k="agency" value="${esc(draft.agency)}" aria-label="Agency name">
+  <div class="quick">${draft.phone?`<a href="${esc(phoneHref(draft.phone))}">${ICON_PH.replace('<svg','<svg width="18" height="18"')} Call</a>`:''}${draft.email?`<a href="mailto:${esc(draft.email)}">${ICON_EM.replace('<svg','<svg width="18" height="18"')} Email</a>`:''}</div>
+  <h3>Status</h3>${chipRow('status',STATUS,draft.status||'new')}
+  <h3>Follow up <span id="eFuLbl" style="font-weight:600">${draft.follow?'· '+esc(fmtD(draft.follow)):''}</span></h3>
+  <div class="chips" data-g="fu"><button class="chip" data-v="">None</button><button class="chip" data-v="tom">Tomorrow</button><button class="chip" data-v="wk">Next week</button><button class="chip" data-v="mo">In a month</button><label class="chip"><span>Pick date</span><input type="date" id="eFuIn" value="${esc(draft.follow||'')}" aria-label="Pick a follow-up date"></label></div>
+  <h3>Log a contact${draft.last?` <span style="font-weight:600">· last ${esc(fmtD(draft.last).toLowerCase())}</span>`:''}</h3>
+  <form class="logf" id="logF"><input class="fin" id="logIn" placeholder="Called, left voicemail…" autocomplete="off"><button>Log it</button></form>
+  <ul class="log" id="logL"></ul>
+  <h3>Contact</h3>
+  <div class="grid2">${f('contact','Name')}${f('title','Title')}${f('phone','Phone','tel')}${f('email','Email','email','autocapitalize="none"')}${f('state','State','text','maxlength="2" autocapitalize="characters"')}${f('area','County / area')}</div>
+  <h3>Agency type</h3>${chipRow('type',TYPES.map(t=>[t,t]),draft.type)}
+  <h3>Current billing</h3>${chipRow('billing',BILL.map(t=>[t,t]),draft.billing)}
+  <div class="grid2" style="margin-top:14px">${f('transports','Annual transports','text','inputmode="numeric"')}${f('rfpDate','Contract / RFP date','date')}</div>
+  <h3>Notes</h3><textarea class="fin" data-k="notes" aria-label="Notes">${esc(draft.notes||'')}</textarea>
+  <div class="sbtn"><button class="del" id="eDel">Delete</button><button class="go" id="eSave">Save</button></div>`;
+  renderLog();openSheet('eSheet');
+}
+function renderLog(){$('logL').innerHTML=draft.log.map((l,i)=>`<li><b>${esc(fmtD(l.d))}</b>${esc(l.t)}</li>`).join('')}
+function readFields(){$('eBody').querySelectorAll('[data-k]').forEach(i=>{let x=i.value.trim();if(i.dataset.k==='state')x=x.toUpperCase();draft[i.dataset.k]=x||(i.dataset.k==='agency'?draft.agency:null)})}
+$('eBody').addEventListener('click',e=>{
+  const c=e.target.closest('.chips[data-g] .chip[data-v]');if(!c)return;const g=c.parentElement.dataset.g,val=c.dataset.v;
+  if(g==='fu'){draft.follow=val==='tom'?addDays(1):val==='wk'?nextMon():val==='mo'?addDays(30):null;$('eFuIn').value=draft.follow||'';$('eFuLbl').textContent=draft.follow?'· '+fmtD(draft.follow):'';return}
+  const was=draft[g];draft[g]=was===val&&g!=='status'?null:val;
+  c.parentElement.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===draft[g])));
+});
+$('eBody').addEventListener('change',e=>{if(e.target.id==='eFuIn'){draft.follow=e.target.value||null;$('eFuLbl').textContent=draft.follow?'· '+fmtD(draft.follow):''}});
+$('eBody').addEventListener('submit',e=>{e.preventDefault();const t=$('logIn').value.trim();if(!t)return;
+  draft.log.unshift({d:today(),t});draft.last=today();if((draft.status||'new')==='new'){draft.status='contacted';$('eBody').querySelectorAll('[data-g=status] .chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v==='contacted')))}
+  $('logIn').value='';renderLog()});
+function saveEdit(quiet){if(!cur)return;readFields();const old=local.leads[cur],id=cur;
+  const same=JSON.stringify({...old,u:0})===JSON.stringify({...draft,u:0});if(!same){put(id,draft);if(!quiet)toast('Saved',()=>put(id,{...old}))}}
+$('eBody').addEventListener('click',e=>{
+  if(e.target.id==='eSave'){saveEdit();closeSheets();if(history.state&&history.state.s)history.back()}
+  if(e.target.id==='eDel'){const id=cur,old=local.leads[id];closeSheets();if(history.state&&history.state.s)history.back();put(id,{deleted:true});toast('Deleted '+old.agency,()=>put(id,{...old}))}
+});
+
+/* ---------- CSV export ---------- */
+$('csvBtn').onclick=()=>{
+  const cols=[['agency','Agency'],['state','State'],['status','Status'],['contact','Contact'],['title','Title'],['phone','Phone'],['email','Email'],['follow','Next follow-up'],['last','Last contact'],['type','Agency type'],['area','County / area'],['transports','Annual transports'],['billing','Current billing'],['rfpDate','Contract / RFP date'],['notes','Notes'],['log','Contact log']];
+  const cell=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
+  const rows=live().map(([,v])=>v).sort((a,b)=>a.agency.localeCompare(b.agency)).map(v=>cols.map(([k])=>cell(k==='status'?SLBL[v.status]:k==='log'?(v.log||[]).map(l=>l.d+': '+l.t).join(' | '):v[k])).join(','));
+  const blob=new Blob([[cols.map(c=>cell(c[1])).join(','),...rows].join('\r\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='leads-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+
+/* ---------- GitHub sync (same setup as Jot; leads.json in jot-data) ---------- */
+let gh=null;try{gh=JSON.parse(localStorage.getItem('leads.gh')||localStorage.getItem('jot.gh')||'null')}catch(e){}
+let syncing=false,again=false,syncT=0;
+const FILE='leads.json';
+const setStatus=(t,w)=>{$('status').textContent=t;$('status').classList.toggle('warn',!!w)};
+const b64e=str=>{const by=new TextEncoder().encode(str);let bin='';for(let i=0;i<by.length;i+=8192)bin+=String.fromCharCode.apply(null,by.subarray(i,i+8192));return btoa(bin)};
+const b64d=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const api=p=>`https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/contents/${p}`;
+const hdr=()=>({Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
+async function ghGet(){
+  const r=await fetch(api(FILE)+'?ref=main&t='+Date.now(),{headers:hdr(),cache:'no-store'});
+  if(r.status===404){const t=await fetch(`https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}`,{headers:hdr()});if(!t.ok)throw{status:t.status};return{sha:null,data:{leads:{}}}}
+  if(!r.ok)throw{status:r.status};
+  const j=await r.json();let d={};try{d=JSON.parse(b64d(j.content||''))}catch(e){d={}}
+  return{sha:j.sha,data:{leads:d.leads||{}}};
+}
+async function ghPut(data,prev){
+  const body={message:'Leads update',content:b64e(JSON.stringify({app:'leads',version:1,...data},null,1)),branch:'main'};if(prev)body.sha=prev;
+  const r=await fetch(api(FILE),{method:'PUT',headers:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok)throw{status:r.status};return(await r.json()).content.sha;
+}
+function mergeSide(a,b){const o={...a};for(const[id,v]of Object.entries(b||{})){const m=o[id];if(!m||(+v.u||0)>(+m.u||0))o[id]=v}return o}
+function prune(side){const cut=Date.now()-30*864e5,o={};for(const[id,v]of Object.entries(side)){if(v&&v.deleted&&(+v.u||0)<cut)continue;o[id]=v}return o}
+const stable=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
+function queueSync(){if(!gh)return;clearTimeout(syncT);syncT=setTimeout(sync,1200)}
+async function sync(){
+  if(!gh)return;if(syncing){again=true;return}
+  syncing=true;setStatus('Syncing…');
+  try{
+    for(let n=0;n<4;n++){
+      const r=await ghGet();
+      const merged={leads:prune(mergeSide(r.data.leads,local.leads))};
+      local=merged;for(const v of Object.values(merged.leads))lastU=Math.max(lastU,+v.u||0);
+      saveCache();if(!sheetOpen())render();
+      if(stable(merged)===stable(r.data))break;
+      try{await ghPut(merged,r.sha);break}catch(e){if(e.status===409||e.status===422)continue;throw e}
+    }
+    setStatus('Synced');
+  }catch(e){
+    if(e&&(e.status===401||e.status===403))setStatus('Access key expired — tap to fix',true);
+    else if(e&&e.status===404)setStatus("Can't find jot-data — tap to fix",true);
+    else setStatus(navigator.onLine?"Couldn't sync — will retry":'Offline — saved on this phone',true);
+  }finally{syncing=false;if(again){again=false;queueSync()}}
+}
+$('status').onclick=()=>openSetup();
+addEventListener('online',queueSync);
+setInterval(()=>{if(!document.hidden)sync()},90000);
+function openSetup(){
+  closeSheets();
+  $('setupBody').innerHTML=`<h2>${gh?'Sync settings':'Connect your leads'}</h2>
+  <p class="hint">Leads saves to <b>leads.json</b> in your private <b>jot-data</b> repo, next to Jot's list. Same username and access key as Jot.</p>
+  <h3>GitHub username</h3><input class="fin" id="suOwner" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(gh?gh.owner:'')}">
+  <h3>Data repo</h3><input class="fin" id="suRepo" autocapitalize="none" spellcheck="false" value="${esc(gh?gh.repo:'jot-data')}">
+  <h3>Access key</h3><input class="fin" id="suTok" type="password" autocomplete="off" placeholder="github_pat_…" value="${esc(gh?gh.token:'')}">
+  <p class="hint" id="suMsg" style="margin-top:10px"></p>
+  <div class="sbtn">${gh?'<button class="del" data-su="off">Disconnect</button>':'<button class="del" style="color:var(--ink)" data-su="skip">Not now</button>'}<button class="go" data-su="go">${gh?'Save & sync':'Connect'}</button></div>`;
+  openSheet('setupSheet');
+}
+$('setupBody').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-su]');if(!b)return;const a=b.dataset.su;
+  if(a==='skip'){lsSet('leads.skip','1');closeSheets();setStatus('This phone only');return}
+  if(a==='off'){gh=null;lsSet('leads.gh','null');closeSheets();setStatus('This phone only');return}
+  const cand={owner:$('suOwner').value.trim().replace(/^@/,''),repo:$('suRepo').value.trim()||'jot-data',token:$('suTok').value.trim()};
+  if(!cand.owner||!cand.token){$('suMsg').textContent='Fill in your username and access key.';return}
+  $('suMsg').textContent='Checking…';const old=gh;gh=cand;
+  try{await ghGet();lsSet('leads.gh',JSON.stringify(gh));closeSheets();toast('Connected!');sync()}
+  catch(x){gh=old;$('suMsg').textContent=x&&x.status===404?"Couldn't find that repo — check the username and that the key can reach jot-data.":x&&(x.status===401||x.status===403)?"GitHub didn't accept that key — check it has Contents: Read and write.":"Couldn't reach GitHub — check your signal."}
+});
+
+loadCache();for(const v of Object.values(local.leads))lastU=Math.max(lastU,+v.u||0);
+render();
+addEventListener('visibilitychange',()=>{if(!document.hidden){render();sync()}});
+if(gh)sync();else if(lsGet('leads.skip','')!=='1')setTimeout(openSetup,400);else setStatus('This phone only');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+setTimeout(()=>F.ag.focus(),300);
+}
+</script>
+</body>
+</html>

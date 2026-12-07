@@ -66,3 +66,11 @@ A sticky-note to-do app for Zach's Android phone. It opens to a full-screen yell
 - When `sw.js` or the files it caches change, bump `CACHE` in `sw.js` so phones pick up the new version.
 - Never change the `data.json` format in a way that breaks older copies of the app; add fields, don't rename them.
 - To add a task for Zach, edit `data.json` in `zrpears/Jot-data` (see the data format above) and set `src` to `"claude"` and `u` to the current time in ms.
+
+## Leads (sibling app in `leads/`)
+A prospect-contact app for Zach's EMS billing sales, built to feel like Jot: a blue sticky note for quick capture (agency, contact, title, phone, email, state, county, notes, follow-up chips), peel the bottom-left corner for the list.
+- Lives at https://zrpears.github.io/Jot/leads/ and installs as its own home-screen app (own `manifest.webmanifest`, `sw.js`, blue "L" icons). Everything is in `leads/index.html`, same rules as Jot: one file, no build step.
+- Data: `leads.json` in the same private `zrpears/Jot-data` repo, same access key. It reads the key from `leads.gh`, falling back to Jot's `jot.gh` (same origin), so no second setup on a phone that already has Jot connected. Local copy: `leads.data.v1`.
+- Lists: Follow-ups (overdue / today / this week / later / none), Pipeline (grouped by status), Closed (won / lost / no bid). Search box, call and email buttons on each row, edit sheet with status, follow-up, contact log, agency type, current billing, transports, contract/RFP date, notes. CSV export button.
+- `leads.json` format: `{"app":"leads","version":1,"leads":{"<id>":{"agency","contact","title","phone","email","state","area","status":"new|contacted|meeting|rfp|proposal|won|lost|nobid","follow":"YYYY-MM-DD"|null,"last":"YYYY-MM-DD"|null,"type","billing","transports","rfpDate","notes","log":[{"d":"YYYY-MM-DD","t":"..."}],"created":<ms>,"src":"me"|"claude","u":<ms>}}}`. Same merge rule as Jot: newest `u` wins, deletes are `{"deleted":true,"u":<ms>}`.
+- Its service worker only clears caches named `leads-*`, so it never wipes Jot's cache.
